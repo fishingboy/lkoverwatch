@@ -22,6 +22,28 @@
 | 系統資源監控（磁碟、記憶體、CPU、服務） | ⬜ 規劃中 |
 | 讓 AI 取回去識別化的 log | ⬜ 規劃中 |
 
+## 使用的語言
+
+**Shell + Python 3（只用標準函式庫）。**
+
+| 部分 | 語言 | 原因 |
+|---|---|---|
+| 排程任務、系統檢查（套件更新、磁碟、記憶體、服務狀態） | Shell | 主要是呼叫 `apt`、`df`、`free`、`systemctl` 再判斷結果，shell 最直接 |
+| 通知（Slack、LINE Bot、Email） | Python | 組 JSON 要正確跳脫（`json`），寄信要處理 TLS 和中文（`smtplib`、`email`）；三個管道做成一個共用模組，給各個 shell 腳本呼叫 |
+| 取 log 和去識別化（`lkoverwatch-logs`） | Python | 安全的核心：要維護代號對照表、辨認 IPv6（`ipaddress`）、嚴格檢查 AI 傳來的參數，而且要能用 `unittest` 拿假 log 測試有沒有漏抓 |
+
+規則：
+
+- **Python 只用標準函式庫，不用 pip、不裝第三方套件。** 這個工具會讀 log、碰得到機密，沒有第三方套件就沒有供應鏈風險。
+- **目標版本是 Ubuntu 24.04 內建的 Python 3.12。** 部署前用 `python3 --version` 確認。
+- **去識別化的正規表示式要避開大量回溯的寫法，並先限制每行長度。** log 裡可能有攻擊者送來的特製字串，要防 ReDoS。
+
+考慮過但沒採用的：
+
+- **只用 shell**：做得出來，但組 JSON 和去識別化很難寫對、很難測試，和「絕對不能洩漏」的目標衝突。
+- **Rust**：單一執行檔、記憶體安全，`regex` crate 保證線性時間，很適合 `lkoverwatch-logs`；但 HTTP、JSON、SMTP 都要靠第三方 crate，還要另外建編譯流程。以後主機變多、或主機上沒有 Python 時，再考慮把 `lkoverwatch-logs` 改寫成 Rust。
+- **Laravel**：要在被監控的主機上多裝 PHP、Composer 套件和網頁服務，攻擊面變大。以後如果要做中央儀表板，可以放在**另一台機器**上，只接收各主機推送的去識別化狀態。
+
 ## 腳本
 
 ### `auto-upgrade.sh`
