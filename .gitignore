@@ -1,0 +1,25 @@
+# 機密：憑證只放在主機上，repo 只放範例檔
+.env
+*.env
+.env.*
+!*.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# 從主機取回的 log 不進 repo
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
